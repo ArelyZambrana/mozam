@@ -1,5 +1,9 @@
-import { Component, ElementRef, effect, signal, viewChild } from '@angular/core';
-import { API_URL } from '../config/api';
+import { Component, ElementRef, computed, effect, inject, signal, viewChild } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { API_URL, urlImagen } from '../config/api';
+import { Producto } from '../models/product.model';
+import { CartService } from '../services/cart.service';
+import { ProductService } from '../services/product.service';
 
 interface Mensaje {
   rol: 'user' | 'assistant';
@@ -23,6 +27,7 @@ const SUGERENCIAS = [
 
 @Component({
   selector: 'app-chatbot',
+  imports: [RouterLink],
   template: `
     <button
       type="button"
@@ -72,6 +77,21 @@ const SUGERENCIAS = [
                 }
               }
             </div>
+            @for (s of sugeridos()[$index]; track s.id) {
+              <div class="chat-prod">
+                <img [src]="imagen(s.imagen)" [alt]="s.nombre" width="48" height="64" />
+                <div class="chat-prod__info">
+                  <strong>{{ s.nombre }}</strong>
+                  <span>{{ s.precio }} Bs · {{ s.stock === 0 ? 'Agotado' : s.stock <= 3 ? 'Quedan ' + s.stock : 'Disponible' }}</span>
+                </div>
+                <div class="chat-prod__acciones">
+                  <a [routerLink]="['/producto', s.id]" class="chip" (click)="abierto.set(false)">Ver</a>
+                  @if (s.stock > 0 && s.colores.length === 1) {
+                    <button type="button" class="chip chip--on" (click)="agregar(s)">{{ enCarrito(s) ? 'Agregado ✓' : 'Agregar' }}</button>
+                  }
+                </div>
+              </div>
+            }
           }
         </div>
 
@@ -97,6 +117,31 @@ export class ChatbotComponent {
   protected readonly mensajes = signal<Mensaje[]>([]);
   protected readonly escribiendo = signal(false);
   protected readonly noDisponible = signal('');
+  protected readonly imagen = urlImagen;
+
+  private readonly productos = inject(ProductService);
+  private readonly carrito = inject(CartService);
+
+  private readonly nombres = computed(() =>
+    this.productos
+      .lista()
+      .map((p) => ({ producto: p, clave: this.normalizar(p.nombre) }))
+      .sort((a, b) => b.clave.length - a.clave.length),
+  );
+
+  protected readonly sugeridos = computed(() => {
+    const catalogo = this.nombres();
+    return this.mensajes().map((m, i, todos) => {
+      if (m.rol !== 'assistant' || m.error || !m.contenido) return [] as Producto[];
+      if (this.escribiendo() && i === todos.length - 1) return [] as Producto[];
+      const texto = this.normalizar(m.contenido);
+      const hallados = catalogo.filter((c) => texto.includes(c.clave));
+      return hallados
+        .filter((c) => !hallados.some((o) => o !== c && o.clave.includes(c.clave)))
+        .slice(0, 3)
+        .map((c) => c.producto);
+    });
+  });
 
   private readonly lista = viewChild<ElementRef<HTMLElement>>('lista');
   private readonly sesion = this.obtenerSesion();
@@ -172,6 +217,21 @@ export class ChatbotComponent {
     } finally {
       this.escribiendo.set(false);
     }
+  }
+
+  protected agregar(p: Producto): void {
+    this.carrito.agregar(p, p.colores[0]);
+  }
+
+  protected enCarrito(p: Producto): boolean {
+    return this.carrito.items().some((i) => i.producto.id === p.id);
+  }
+
+  private normalizar(texto: string): string {
+    return texto
+      .normalize('NFD')
+      .replace(/[̀-ͯ]/g, '')
+      .toLowerCase();
   }
 
   private terminarConError(texto: string): void {

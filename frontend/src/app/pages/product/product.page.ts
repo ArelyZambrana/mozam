@@ -1,5 +1,6 @@
 import { Component, computed, effect, inject, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { urlImagen } from '../../config/api';
 import { FavoritesService } from '../../services/favorites.service';
 import { CartService } from '../../services/cart.service';
 import { ProductService } from '../../services/product.service';
@@ -27,7 +28,7 @@ import { ProductCardComponent } from '../../shared/product-card.component';
 
         <div class="detail">
           <div class="detail__media">
-            <img [src]="p.imagen" [alt]="p.nombre" />
+            <img [src]="imagen(p.imagen)" [alt]="p.nombre" />
           </div>
 
           <div class="detail__info">
@@ -64,19 +65,27 @@ import { ProductCardComponent } from '../../shared/product-card.component';
               }
             </fieldset>
 
+            @if (p.stock === 0) {
+              <p class="notice notice--error">Este producto está agotado por ahora. Escríbenos por WhatsApp para saber cuándo vuelve.</p>
+            } @else if (p.stock <= 3) {
+              <p class="notice">Quedan solo {{ p.stock }} unidades.</p>
+            }
+
             @if (p.nota) {
               <p class="notice">{{ p.nota }}</p>
             }
 
-            <div class="qty" role="group" aria-label="Cantidad">
-              <button type="button" (click)="cantidad.set(max(1, cantidad() - 1))" aria-label="Menos">−</button>
-              <output aria-live="polite">{{ cantidad() }}</output>
-              <button type="button" (click)="cantidad.set(cantidad() + 1)" aria-label="Más">+</button>
-            </div>
+            @if (p.stock > 0) {
+              <div class="qty" role="group" aria-label="Cantidad">
+                <button type="button" (click)="cantidad.set(max(1, cantidad() - 1))" aria-label="Menos">−</button>
+                <output aria-live="polite">{{ cantidad() }}</output>
+                <button type="button" [disabled]="cantidad() >= p.stock" (click)="cantidad.set(cantidad() + 1)" aria-label="Más">+</button>
+              </div>
+            }
 
             <div class="detail__actions">
-              <button type="button" class="btn btn--primary" (click)="agregar()">
-                {{ agregado() ? 'Agregado ✓' : 'Agregar al carrito' }}
+              <button type="button" class="btn btn--primary" [disabled]="p.stock === 0" (click)="agregar()">
+                {{ p.stock === 0 ? 'Agotado' : agregado() ? 'Agregado ✓' : 'Agregar al carrito' }}
               </button>
               <button type="button" class="btn btn--ghost" [attr.aria-pressed]="favoritos.esFavorito(p.id)" (click)="favoritos.alternar(p.id)">
                 {{ favoritos.esFavorito(p.id) ? '♥ En favoritos' : '♡ Guardar en favoritos' }}
@@ -134,6 +143,7 @@ export class ProductPage {
   });
 
   protected readonly max = Math.max;
+  protected readonly imagen = urlImagen;
 
   constructor() {
     effect(() => {

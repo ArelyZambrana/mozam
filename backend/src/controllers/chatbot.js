@@ -7,6 +7,14 @@ import { HttpError, datosInvalidos } from '../utils/http-error.js';
 const MAX_HISTORIAL = 8;
 const MAX_LARGO = 500;
 
+function preguntasRecientes(conversacion) {
+  return conversacion
+    .filter((m) => m.role === 'user')
+    .slice(-2)
+    .map((m) => m.content)
+    .join(' ');
+}
+
 export async function estado(_req, res) {
   res.json({ ...(await estadoOllama()), modelo_nombre: config.ollama.model });
 }
@@ -32,7 +40,7 @@ export async function conversar(req, res) {
   let trozos;
   try {
     trozos = await chatEnStreaming(
-      [{ role: 'system', content: await construirContexto() }, ...conversacion],
+      [{ role: 'system', content: await construirContexto(preguntasRecientes(conversacion)) }, ...conversacion],
       cancelar.signal,
     );
   } catch (e) {

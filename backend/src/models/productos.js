@@ -9,6 +9,7 @@ export function aProducto(fila) {
     nombre: fila.nombre,
     categoria: fila.categoria,
     precio: Number(fila.precio),
+    stock: Number(fila.stock),
     talla: fila.talla,
     colores: JSON.parse(fila.colores),
     imagen: fila.imagen,
@@ -31,11 +32,6 @@ export async function obtener(id) {
   return filas.length ? aProducto(filas[0]) : null;
 }
 
-export async function obtenerVarios(ids) {
-  const [filas] = await pool.query('SELECT id, nombre, precio, colores FROM productos WHERE id IN (?)', [ids]);
-  return filas;
-}
-
 export async function crear(datos) {
   const base = slug(datos.nombre);
   const [usados] = await pool.query('SELECT id FROM productos WHERE id = ? OR id LIKE ?', [base, `${base}-%`]);
@@ -45,16 +41,25 @@ export async function crear(datos) {
 
   const [[{ minimo }]] = await pool.query('SELECT COALESCE(MIN(orden), 0) AS minimo FROM productos');
   await pool.query(
-    'INSERT INTO productos (id, nombre, categoria, precio, talla, material, colores, imagen, destacado, nota, orden) VALUES (?,?,?,?,?,?,?,?,?,?,?)',
-    [id, datos.nombre, datos.categoria, datos.precio, datos.talla, datos.material, JSON.stringify(datos.colores), datos.imagen, datos.destacado, datos.nota, minimo - 1],
+    'INSERT INTO productos (id, nombre, categoria, precio, stock, talla, material, colores, imagen, destacado, nota, orden) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)',
+    [id, datos.nombre, datos.categoria, datos.precio, datos.stock, datos.talla, datos.material, JSON.stringify(datos.colores), datos.imagen, datos.destacado, datos.nota, minimo - 1],
   );
   return obtener(id);
 }
 
 export async function actualizar(id, datos) {
   const [resultado] = await pool.query(
-    'UPDATE productos SET nombre=?, categoria=?, precio=?, talla=?, material=?, colores=?, imagen=?, destacado=?, nota=? WHERE id=?',
-    [datos.nombre, datos.categoria, datos.precio, datos.talla, datos.material, JSON.stringify(datos.colores), datos.imagen, datos.destacado, datos.nota, id],
+    'UPDATE productos SET nombre=?, categoria=?, precio=?, stock=?, talla=?, material=?, colores=?, imagen=?, destacado=?, nota=? WHERE id=?',
+    [datos.nombre, datos.categoria, datos.precio, datos.stock, datos.talla, datos.material, JSON.stringify(datos.colores), datos.imagen, datos.destacado, datos.nota, id],
+  );
+  return resultado.affectedRows ? obtener(id) : null;
+}
+
+export async function actualizarCampos(id, campos) {
+  const columnas = Object.keys(campos);
+  const [resultado] = await pool.query(
+    `UPDATE productos SET ${columnas.map((c) => `${c} = ?`).join(', ')} WHERE id = ?`,
+    [...columnas.map((c) => campos[c]), id],
   );
   return resultado.affectedRows ? obtener(id) : null;
 }

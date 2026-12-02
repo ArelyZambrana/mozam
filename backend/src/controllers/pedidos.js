@@ -1,5 +1,4 @@
 import * as modelo from '../models/pedidos.js';
-import * as productos from '../models/productos.js';
 import { datosInvalidos, noEncontrado } from '../utils/http-error.js';
 import { limpiar } from '../utils/texto.js';
 
@@ -16,25 +15,13 @@ export async function crear(req, res) {
     throw datosInvalidos('El pedido no tiene productos.');
   }
 
-  const ids = [...new Set(b.items.map((i) => String(i?.producto_id)))];
-  const catalogo = new Map((await productos.obtenerVarios(ids)).map((f) => [f.id, f]));
-
-  const lineas = [];
-  for (const item of b.items) {
-    const producto = catalogo.get(String(item?.producto_id));
-    const cantidad = Number(item?.cantidad);
-    const color = limpiar(item?.color);
-    if (!producto) throw datosInvalidos('Un producto del pedido ya no existe.');
+  const items = b.items.map((i) => {
+    const cantidad = Number(i?.cantidad);
     if (!Number.isInteger(cantidad) || cantidad < 1 || cantidad > 50) throw datosInvalidos('Cantidad no válida.');
-    if (!JSON.parse(producto.colores).includes(color)) {
-      throw datosInvalidos(`El color «${color}» no existe para ${producto.nombre}.`);
-    }
-    lineas.push([producto.id, producto.nombre, color, cantidad, Number(producto.precio)]);
-  }
-  const total = lineas.reduce((suma, l) => suma + l[3] * l[4], 0);
+    return { producto_id: String(i?.producto_id), color: limpiar(i?.color), cantidad };
+  });
 
-  const id = await modelo.crear({ cliente, entrega: b.entrega, ciudad, notas, total, lineas });
-  res.status(201).json({ id, total });
+  res.status(201).json(await modelo.crear({ cliente, entrega: b.entrega, ciudad, notas, items }));
 }
 
 export async function listar(_req, res) {

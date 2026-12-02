@@ -5,6 +5,7 @@ export interface Producto {
   nombre: string;
   categoria: Categoria;
   precio: number;
+  stock: number;
   talla: string;
   material?: string;
   colores: string[];

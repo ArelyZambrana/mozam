@@ -24,20 +24,38 @@ export class CartService {
   }
 
   agregar(producto: Producto, color: string, cantidad = 1): void {
+    if (producto.stock <= 0) return;
     const clave = `${producto.id}|${color}`;
     this._items.update((items) => {
       const existe = items.find((i) => i.clave === clave);
       if (existe) {
-        return items.map((i) => (i.clave === clave ? { ...i, cantidad: i.cantidad + cantidad } : i));
+        return items.map((i) =>
+          i.clave === clave ? { ...i, producto, cantidad: Math.min(i.cantidad + cantidad, producto.stock) } : i,
+        );
       }
-      return [...items, { clave, producto, color, cantidad }];
+      return [...items, { clave, producto, color, cantidad: Math.min(cantidad, producto.stock) }];
     });
   }
 
   cambiarCantidad(clave: string, delta: number): void {
     this._items.update((items) =>
       items
-        .map((i) => (i.clave === clave ? { ...i, cantidad: i.cantidad + delta } : i))
+        .map((i) =>
+          i.clave === clave ? { ...i, cantidad: Math.min(i.cantidad + delta, Math.max(i.producto.stock ?? 1, 1)) } : i,
+        )
+        .filter((i) => i.cantidad > 0),
+    );
+  }
+
+  sincronizar(catalogo: Producto[]): void {
+    if (!catalogo.length) return;
+    const porId = new Map(catalogo.map((p) => [p.id, p]));
+    this._items.update((items) =>
+      items
+        .map((i) => {
+          const actual = porId.get(i.producto.id);
+          return actual ? { ...i, producto: actual, cantidad: Math.min(i.cantidad, actual.stock) } : i;
+        })
         .filter((i) => i.cantidad > 0),
     );
   }

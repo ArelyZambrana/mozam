@@ -20,7 +20,6 @@ import { FavoritesService } from '../services/favorites.service';
             Favoritos @if (favoritos.cantidad() > 0) { <span class="nav-count">{{ favoritos.cantidad() }}</span> }
           </a>
           <a routerLink="/info" routerLinkActive="is-active">Envíos e info</a>
-          <a routerLink="/admin" routerLinkActive="is-active">Admin</a>
         </nav>
 
         <div class="site-header__actions">

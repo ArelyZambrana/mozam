@@ -8,7 +8,3 @@ export async function salud(_req, res) {
     res.status(503).json({ ok: false, base_de_datos: 'sin conexión' });
   }
 }
-
-export function verificarAdmin(_req, res) {
-  res.json({ ok: true });
-}

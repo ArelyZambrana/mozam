@@ -18,9 +18,9 @@ export async function verificarConexion() {
   await pool.query('SELECT 1');
   const [tablas] = await pool.query(
     'SELECT COUNT(*) AS n FROM information_schema.tables WHERE table_schema = ? AND table_name IN (?)',
-    [database, ['productos', 'pedidos', 'pedido_items', 'conocimiento', 'chat_mensajes']],
+    [database, ['productos', 'pedidos', 'pedido_items', 'conocimiento', 'chat_mensajes', 'usuarios']],
   );
-  if (tablas[0].n < 5) {
+  if (tablas[0].n < 6) {
     throw new Error(`La base "${database}" existe pero faltan tablas. Importa database/mozam.sql`);
   }
 }

@@ -31,10 +31,5 @@ export const routes: Routes = [
     title: 'Favoritos | Mozam',
     loadComponent: () => import('./pages/favorites/favorites.page').then((m) => m.FavoritesPage),
   },
-  {
-    path: 'admin',
-    title: 'Panel de productos | Mozam',
-    loadComponent: () => import('./pages/admin/admin.page').then((m) => m.AdminPage),
-  },
   { path: '**', redirectTo: '' },
 ];
